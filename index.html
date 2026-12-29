@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>sycNote</title>
+<meta name="theme-color" content="#F7F7FA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="sycNote">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234B0082'/%3E%3Cpath d='M20 22h24M20 32h18M20 42h12' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#F7F7FA;
+  --card:#FFFFFF;
+  --text:#111118;
+  --muted:#5B6270;
+  --line:#E6E7EE;
+  --line2:#D4D6E2;
+  --accent:#4B0082;
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+  --soft:#F1F2F7;
+  --danger:#B91C1C;
+  --shadow:0 0.5rem 1.5rem rgba(17,17,24,.10);
+  --kb-offset:0px;
+}
+body.dark{
+  --bg:#0B0B0F;
+  --card:#16161F;
+  --text:#FFFFFF;
+  --muted:#E2E5EC;
+  --line:#2B2B3B;
+  --line2:#3D3D54;
+  --soft:#1F1F2C;
+  --shadow:0 0.65rem 1.75rem rgba(0,0,0,.55);
+}
+html{
+  min-height:100%;
+  background:var(--bg);
+}
+body{
+  margin:0;
+  padding:0;
+  min-height:100dvh;
+  width:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Open Sans",sans-serif;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+body.in-editor header{display:none}
+svg.ico{width:1.15rem;height:1.15rem;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;display:block;flex-shrink:0}
+svg.ico-sm{width:0.95rem;height:0.95rem}
+button{font-family:inherit;color:inherit}
+
+/* Minimal Home Header */
+header{
+  position:sticky;top:0;z-index:20;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  padding:calc(0.75rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
+  display:flex;align-items:center;gap:0.6rem;
+}
+.iconBtn{
+  width:2.4rem;height:2.4rem;border-radius:0.85rem;
+  border:1px solid var(--line);background:var(--card);color:var(--text);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;transition:transform .12s,background .15s;
+}
+.iconBtn:active{transform:scale(.94)}
+.iconBtn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+#titleBar{
+  font-weight:700;font-size:clamp(1.05rem,4vw,1.25rem);letter-spacing:-0.02em;flex:1;
+  user-select:none;
+}
+#titleBar span{color:var(--accent)}
+
+/* Expandable Non-Blocking Search */
+#searchWrap{
+  width:100%;max-width:52rem;margin:0 auto;padding:0 max(1rem, env(safe-area-inset-left));
+  max-height:0;opacity:0;overflow:hidden;
+  transition:max-height .22s ease,opacity .2s ease,padding .2s ease;
+}
+#searchWrap.open{max-height:4.5rem;opacity:1;padding:0.15rem max(1rem, env(safe-area-inset-left)) 0.65rem}
+.searchBox{
+  display:flex;align-items:center;gap:0.5rem;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:1rem;padding:0.45rem 0.6rem 0.45rem 0.85rem;
+  box-shadow:0 0.125rem 0.6rem rgba(0,0,0,.05);
+}
+.searchBox input{
+  flex:1;border:none;outline:none;background:transparent;
+  color:var(--text);font-size:0.95rem;padding:0.2rem 0;
+}
+.searchBox input::placeholder{color:var(--muted);opacity:.75}
+.searchBox button{
+  border:none;background:var(--soft);color:var(--muted);
+  width:1.75rem;height:1.75rem;border-radius:0.6rem;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+}
+
+/* Home Container & Grid */
+#homeWrap{
+  min-height:100dvh;
+  background:var(--bg);
+}
+#home{
+  width:100%;max-width:52rem;margin:0 auto;
+  padding:0.65rem max(1rem, env(safe-area-inset-right)) calc(6.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background:var(--bg);
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));
+  gap:0.75rem;
+}
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:1.15rem;overflow:hidden;cursor:pointer;
+  transition:transform .12s,border-color .15s;
+}
+.card:active{transform:scale(.985)}
+.cardBanner{height:3.2rem;display:none;background-size:cover;background-position:center}
+.cardBanner.show{display:block}
+.cardBody{padding:0.9rem}
+.cardTitleRow{display:flex;align-items:flex-start;gap:0.35rem;margin-bottom:0.35rem}
+.cardTitleRow .pinIco{color:var(--accent);margin-top:0.15rem}
+.cardBody h3{
+  margin:0;font-size:0.98rem;font-weight:700;line-height:1.3;color:var(--text);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.cardBody p{
+  margin:0;font-size:0.84rem;color:var(--muted);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.cardMeta{
+  margin-top:0.75rem;padding-top:0.55rem;border-top:1px solid var(--line);
+  font-size:0.72rem;color:var(--muted);display:flex;flex-direction:column;gap:0.15rem;
+}
+.empty{
+  background:var(--card);border:1px dashed var(--line2);
+  border-radius:1.15rem;padding:2.4rem 1.25rem;text-align:center;
+  color:var(--muted);line-height:1.6;grid-column:1/-1;
+}
+.empty button{
+  margin-top:0.85rem;border:none;background:var(--accent);color:#fff;
+  padding:0.7rem 1.25rem;border-radius:99px;font-weight:600;font-size:0.9rem;
+  display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;
+}
+
+/* Single Floating + Button (Bottom Right) */
+#fab{
+  position:fixed;
+  right:max(1.25rem, env(safe-area-inset-right));
+  bottom:calc(1.35rem + env(safe-area-inset-bottom));
+  z-index:20;
+}
+#fab button{
+  width:3.5rem;height:3.5rem;border-radius:1.25rem;border:none;
+  background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:var(--shadow);transition:transform .12s;
+  padding:0;
+}
+#fab button:active{transform:scale(.93)}
+#fab svg.ico{width:1.6rem;height:1.6rem;stroke-width:2.3}
+
+/* Full-Height Distraction-Free Editor Canvas */
+#editor{
+  display:none;width:100%;max-width:52rem;margin:0 auto;
+  min-height:100dvh;
+  padding:env(safe-area-inset-top) 0 calc(6.5rem + env(safe-area-inset-bottom));
+  position:relative;
+  background:var(--bg);
+}
+#editor.show{display:block}
+#homeWrap.hide{display:none}
+#editorFloatMore{
+  position:fixed;
+  top:calc(0.75rem + env(safe-area-inset-top));
+  right:max(0.85rem, env(safe-area-inset-right));
+  z-index:25;
+  width:2.35rem;height:2.35rem;border-radius:0.8rem;
+  border:1px solid var(--line);
+  background:color-mix(in srgb,var(--card) 85%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:var(--text);display:none;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;box-shadow:0 0.15rem 0.6rem rgba(0,0,0,.08);
+}
+body.in-editor #editorFloatMore{display:flex}
+#banner{height:clamp(6rem,18vw,9rem);display:none;position:relative;background-size:cover;background-position:center}
+#banner.show{display:block}
+#banner button{
+  position:absolute;left:0.85rem;bottom:0.65rem;
+  border:1px solid rgba(255,255,255,.4);
+  background:rgba(17,17,24,.65);color:#fff;
+  padding:0.35rem 0.7rem;border-radius:99px;font-size:0.75rem;font-weight:600;
+  cursor:pointer;backdrop-filter:blur(6px);
+}
+#noteTitle{
+  width:100%;border:none;outline:none;background:transparent;color:var(--text);
+  font-size:clamp(1.45rem,5vw,1.85rem);font-weight:800;letter-spacing:-0.025em;
+  padding:1.25rem max(3.6rem, env(safe-area-inset-right)) 0.35rem max(1.15rem, env(safe-area-inset-left));
+  line-height:1.22;
+}
+#noteTitle::placeholder{color:var(--muted);opacity:.6}
+#noteBody{
+  outline:none;
+  padding:0.4rem max(1.15rem, env(safe-area-inset-right)) 3rem max(1.15rem, env(safe-area-inset-left));
+  min-height:72dvh;
+  line-height:1.72;font-size:1.02rem;color:var(--text);
+  white-space:pre-wrap;word-break:break-word;
+}
+#noteBody h1{font-size:1.55rem;font-weight:800;line-height:1.25;margin:1rem 0 0.45rem}
+#noteBody h2{font-size:1.25rem;font-weight:700;line-height:1.3;margin:0.85rem 0 0.35rem}
+#noteBody h3{font-size:1.08rem;font-weight:700;margin:0.75rem 0 0.25rem}
+#noteBody blockquote{
+  border-left:3px solid var(--accent);margin:0.7rem 0;
+  padding:0.3rem 0 0.3rem 0.85rem;color:var(--muted);
+  background:var(--accent-soft);border-radius:0 0.5rem 0.5rem 0;font-style:italic;
+}
+#noteBody code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:var(--soft);border:1px solid var(--line);
+  padding:0.1rem 0.35rem;border-radius:0.35rem;font-size:0.9em;
+}
+#noteBody hr{border:none;border-top:1px solid var(--line2);margin:1.1rem 0}
+#noteBody .todo{display:flex;width:100%;gap:0.6rem;align-items:flex-start;margin:0.4rem 0;clear:both}
+#noteBody .todo input{width:1.15rem;height:1.15rem;min-width:1.15rem;flex-shrink:0;margin:0.22rem 0 0 0;accent-color:var(--accent);cursor:pointer}
+#noteBody .todo span{flex:1;min-width:0;line-height:1.6;outline:none;word-break:break-word}
+#noteBody .todo input:checked + span,#noteBody .todo.done span{text-decoration:line-through;opacity:0.55;color:var(--muted)}
+#noteBody .stickerImg{width:7.5rem;height:auto;display:inline-block;margin:0.4rem 0.25rem;vertical-align:middle}
+#noteBody mark{padding:0.05rem 0.2rem;border-radius:0.25rem;color:#111118}
+
+/* Minimal Editor Toolbar — floats cleanly above mobile keyboard */
+#toolbar{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(0.75rem + var(--kb-offset) + env(safe-area-inset-bottom));
+  background:var(--card);border:1px solid var(--line);
+  border-radius:99px;padding:0.35rem 0.45rem;
+  display:flex;align-items:center;gap:0.2rem;z-index:30;
+  max-width:95vw;overflow-x:auto;box-shadow:var(--shadow);
+  scrollbar-width:none;
+  transition:bottom .12s ease-out;
+}
+#toolbar::-webkit-scrollbar{display:none}
+#toolbar button{
+  border:none;background:transparent;color:var(--text);
+  min-width:2.1rem;height:2.1rem;padding:0 0.45rem;border-radius:99px;
+  font-size:0.85rem;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:0.25rem;
+  white-space:nowrap;
+}
+#toolbar button:hover,#toolbar button:active{background:var(--soft)}
+#toolbar button:disabled{opacity:.3;pointer-events:none}
+.tb-sep{width:1px;height:1.1rem;background:var(--line);margin:0 0.15rem;flex-shrink:0}
+
+/* Insert (+) Menu — floats above toolbar & keyboard */
+#slashMenu{
+  position:fixed;left:1rem;right:1rem;
+  bottom:calc(4.15rem + var(--kb-offset) + env(safe-area-inset-bottom));
+  max-width:30rem;margin:0 auto;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:1.1rem;padding:0.55rem;display:none;z-index:40;
+  box-shadow:var(--shadow);max-height:54dvh;overflow-y:auto;
+  transition:bottom .12s ease-out;
+}
+#slashMenu.show{display:block}
+#slashMenu .slashHead{font-size:0.72rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);padding:0.35rem 0.5rem}
+#slashMenu button.sItem{
+  width:100%;text-align:left;border:0;background:transparent;color:var(--text);
+  padding:0.65rem 0.7rem;border-radius:0.75rem;font-size:0.9rem;font-weight:500;
+  display:flex;align-items:center;gap:0.6rem;cursor:pointer;
+}
+#slashMenu button.sItem:hover,#slashMenu button.sItem:active{background:var(--soft)}
+#stickerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem;padding:0.4rem}
+.stickerCell{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:0.75rem;overflow:hidden;cursor:pointer;aspect-ratio:1}
+.stickerCell img{width:100%;height:100%;object-fit:contain;padding:0.35rem}
+.stickerCell .x{
+  position:absolute;top:0.2rem;right:0.2rem;background:var(--card);color:var(--danger);
+  width:1.25rem;height:1.25rem;border-radius:99px;border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;z-index:2;
+}
+
+/* Drawer */
+#drawerBg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:50;backdrop-filter:blur(2px)}
+#drawerBg.show{display:block}
+#drawer{
+  position:fixed;top:0;left:0;bottom:0;width:min(19rem,84vw);
+  background:var(--card);color:var(--text);
+  transform:translateX(-105%);transition:transform .24s cubic-bezier(.22,1,.36,1);
+  z-index:51;
+  padding:calc(1.25rem + env(safe-area-inset-top)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  overflow-y:auto;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;gap:0.5rem;
+}
+#drawer.show{transform:translateX(0)}
+#drawer h2{margin:0 0 0.35rem;font-size:1.3rem;letter-spacing:-0.02em}
+#drawer h2 span{color:var(--accent)}
+#drawer a,#drawer button.linkBtn{
+  display:flex;align-items:center;gap:0.65rem;width:100%;text-align:left;
+  border:1px solid var(--line);background:var(--soft);color:var(--text);
+  padding:0.75rem 0.85rem;border-radius:0.85rem;font-size:0.88rem;font-weight:600;
+  text-decoration:none;cursor:pointer;
+}
+#drawer a.kofiBtn{background:var(--accent);color:#fff;border-color:var(--accent)}
+.prefCard{
+  border:1px solid var(--line);border-radius:0.9rem;padding:0.8rem;
+  background:var(--soft);margin:0.2rem 0;
+}
+.prefLabel{font-size:0.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.55rem}
+.themeRow{display:flex;gap:0.45rem}
+.themeRow button{
+  flex:1;border:1px solid var(--line);background:var(--card);color:var(--text);
+  padding:0.5rem;border-radius:0.7rem;font-size:0.82rem;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:0.35rem;cursor:pointer;
+}
+.themeRow button.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.swatchRow{display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;margin-top:0.45rem}
+.swatch{
+  width:1.6rem;height:1.6rem;border-radius:99px;border:2px solid var(--card);
+  box-shadow:0 0 0 1px var(--line2);cursor:pointer;padding:0;
+}
+.colorPickerWrap{
+  position:relative;width:1.6rem;height:1.6rem;border-radius:99px;
+  border:1px dashed var(--muted);display:flex;align-items:center;justify-content:center;
+  overflow:hidden;cursor:pointer;background:var(--card);
+}
+.colorPickerWrap input[type=color]{position:absolute;inset:-0.35rem;width:2.6rem;height:2.6rem;border:0;cursor:pointer;opacity:0}
+#drawer .guide{
+  background:var(--soft);border:1px solid var(--line);border-radius:0.9rem;
+  padding:0.85rem;margin-top:0.35rem;font-size:0.8rem;line-height:1.58;color:var(--muted);
+}
+#drawer .guide b{color:var(--text)}
+.drawerFoot{margin-top:auto;padding-top:0.85rem;text-align:center;font-size:0.76rem;color:var(--muted)}
+
+/* Bottom Sheet */
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:60;backdrop-filter:blur(2px)}
+#sheet.show{display:flex}
+#sheetCard{
+  background:var(--card);color:var(--text);width:100%;max-width:30rem;
+  border-radius:1.25rem 1.25rem 0 0;
+  padding:1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
+  max-height:86dvh;overflow-y:auto;
+  border-top:1px solid var(--line);
+}
+#sheetCard .sTitle{font-size:1rem;font-weight:700;margin-bottom:0.5rem;display:block}
+#sheetCard button.sAction{
+  width:100%;text-align:left;border:0;background:var(--soft);color:var(--text);
+  padding:0.8rem 0.9rem;border-radius:0.8rem;margin-top:0.45rem;font-size:0.92rem;font-weight:500;
+  display:flex;align-items:center;gap:0.6rem;cursor:pointer;
+}
+#sheetCard button.sAction.danger{color:var(--danger)}
+#sheetCard button.sClose{
+  width:100%;text-align:center;border:0;background:transparent;color:var(--muted);
+  padding:0.7rem;margin-top:0.45rem;font-size:0.9rem;font-weight:600;cursor:pointer;
+}
+.bannerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem;margin-top:0.5rem}
+.bannerGrid button{height:2.75rem;border-radius:0.75rem;border:2px solid var(--line);cursor:pointer;font-size:0.75rem;font-weight:600;color:var(--muted)}
+.colorRow{display:flex;gap:0.45rem;flex-wrap:wrap;margin:0.6rem 0}
+.colorDot{width:1.85rem;height:1.85rem;border-radius:99px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2);cursor:pointer}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(4.8rem + var(--kb-offset) + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  background:var(--text);color:var(--bg);
+  padding:0.55rem 1rem;border-radius:99px;font-size:0.82rem;font-weight:600;
+  display:none;z-index:70;max-width:90vw;text-align:center;box-shadow:var(--shadow);
+}
+input[type=file]{display:none}
+@media print{
+  header,#editorFloatMore,#toolbar,#fab,#slashMenu,#drawer,#drawerBg,#sheet,#toast{display:none!important}
+  #editor{display:block!important;padding:0}#homeWrap{display:none!important}
+  body{background:#fff;color:#000}
+}
+</style>
+<!-- Google tag (gtag.js) - Replace G-XXXXXXXXXX with your actual Measurement ID -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-1DTEHZWLB8"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-1DTEHZWLB8');
+</script>
+</head>
+<body>
+
+<header>
+  <button class="iconBtn" id="menuBtn" onclick="openDrawer()" aria-label="Menu">
+    <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+  </button>
+  <div id="titleBar">syc<span>Notes</span></div>
+  <button class="iconBtn accent" id="installBtn" onclick="installApp()" style="display:none;width:auto;padding:0 0.75rem;font-size:0.8rem;font-weight:600;gap:0.35rem" aria-label="Install sycNote">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Install
+  </button>
+  <button class="iconBtn" id="searchToggleBtn" onclick="toggleSearch()" aria-label="Search notes">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+  </button>
+</header>
+
+<div id="homeWrap">
+  <div id="searchWrap">
+    <div class="searchBox">
+      <svg class="ico ico-sm" style="color:var(--muted)" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+      <input id="search" placeholder="Search notes..." oninput="renderHome()">
+      <button onclick="clearSearch()" aria-label="Close search">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="home"><div class="grid" id="grid"></div></div>
+  <div id="fab">
+    <button onclick="newNote()" aria-label="New sycNote">
+      <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+</div>
+
+<button id="editorFloatMore" onclick="openMore()" aria-label="Note options">
+  <svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+</button>
+
+<div id="editor">
+  <div id="banner"><button onclick="openBannerPicker()">Change</button></div>
+  <input id="noteTitle" placeholder="Title">
+  <div id="noteBody" contenteditable="true" spellcheck="true"></div>
+</div>
+
+<div id="toolbar" style="display:none">
+  <button id="undoBtn" onclick="doUndo()" title="Undo" aria-label="Undo">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+  </button>
+  <button id="redoBtn" onclick="doRedo()" title="Redo" aria-label="Redo">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+  </button>
+  <div class="tb-sep"></div>
+  <button onclick="fmt('bold')" title="Bold">B</button>
+  <button onclick="fmt('italic')" title="Italic"><i>I</i></button>
+  <button onclick="fmt('strikeThrough')" title="Strike"><s>S</s></button>
+  <button onclick="openHighlight()" title="Highlight" aria-label="Highlight">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+  </button>
+  <div class="tb-sep"></div>
+  <button onclick="blockFmt('H1')" title="Heading 1">H1</button>
+  <button onclick="blockFmt('H2')" title="Heading 2">H2</button>
+  <button onclick="align('justifyLeft')" aria-label="Align left">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+  </button>
+  <button onclick="align('justifyCenter')" aria-label="Align center">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+  </button>
+  <div class="tb-sep"></div>
+  <button onclick="toggleSlash()" aria-label="Insert">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Insert
+  </button>
+</div>
+
+<div id="slashMenu">
+  <div class="slashHead">Insert</div>
+  <button class="sItem" onclick="insertBlock('H1')"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M17 12l3-2v8"/></svg>Heading</button>
+  <button class="sItem" onclick="insertBlock('H2')"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"/></svg>Sub-heading</button>
+  <button class="sItem" onclick="insertBlock('P')"><svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>Paragraph</button>
+  <button class="sItem" onclick="insertQuote()"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.75-2-2-2H4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h4"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.75-2-2-2h-4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h4"/></svg>Quote</button>
+  <button class="sItem" onclick="insertTodo()"><svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12l2 2 4-4"/></svg>Todo checkbox</button>
+  <button class="sItem" onclick="insertDivider()"><svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/></svg>Divider line</button>
+  <button class="sItem" onclick="toggleStickers()"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"/><polyline points="14 3 14 9 21 9"/></svg>Stickers (PNG)</button>
+  <div id="stickerArea" style="display:none">
+    <button class="sItem" onclick="document.getElementById('stickerFile').click()" style="justify-content:center;font-weight:700;background:var(--soft)">
+      <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Upload PNG stickers
+    </button>
+    <div id="stickerGrid"></div>
+    <div id="stickerEmpty" style="font-size:0.8rem;color:var(--muted);padding:0.4rem 0.6rem">No stickers yet. Upload PNGs and reuse in any note.</div>
+  </div>
+  <button class="sItem" onclick="openBannerPicker();hideSlash()"><svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Banner</button>
+</div>
+
+<div id="drawerBg" onclick="closeDrawer()"></div>
+<aside id="drawer">
+  <h2>syc<span>Notes</span></h2>
+
+  <button class="linkBtn" onclick="closeDrawer();newNote()">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    New sycNote
+  </button>
+  <button class="linkBtn" onclick="closeDrawer();document.getElementById('importFile').click()">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Import .sycnote
+  </button>
+  <button class="linkBtn" id="drawerInstallBtn" onclick="installApp()" style="display:none;background:var(--accent);color:#fff;border-color:var(--accent)">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+    Install sycNote
+  </button>
+
+  <div class="prefCard">
+    <div class="prefLabel">Appearance</div>
+    <div class="themeRow">
+      <button id="lightModeBtn" onclick="setTheme('light')">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        Light
+      </button>
+      <button id="darkModeBtn" onclick="setTheme('dark')">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        Dark
+      </button>
+    </div>
+    <div class="prefLabel" style="margin-top:0.7rem;margin-bottom:0.2rem">Accent Color</div>
+    <div class="swatchRow" id="accentSwatches"></div>
+  </div>
+
+  <button class="linkBtn" onclick="closeDrawer();shareApp()">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+    Share sycNote
+  </button>
+  <a class="kofiBtn" href="https://ko-fi.com/sycrar/tip" target="_blank" rel="noopener">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+    buy syc a Ko-fi :)
+  </a>
+  <a href="mailto:sycrar@gmail.com?subject=sycNotes%20v1.0%20—%20Support">
+    <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg>
+    sycrar@gmail.com
+  </a>
+
+  <div class="guide">
+    <b>Quick shortcuts</b><br>
+    <b>&gt;</b> + space → Quote<br>
+    <b>**text**</b> or <b>*text*</b> → Bold<br>
+    <b>_text_</b> → Italic<br>
+    <b>~text~</b> → Strikethrough<br>
+    <b>`text`</b> → Code<br>
+    <b>#</b> / <b>##</b> + space → Heading<br>
+    <b>- [ ]</b> + space → Todo<br>
+    <b>+</b> → Insert menu<br><br>
+    <b>Gestures:</b> Swipe a home card right to pin, left to delete.
+  </div>
+
+  <div class="drawerFoot">sycNotes • v1.0</div>
+</aside>
+
+<div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetCard"><div id="sheetBody"></div></div></div>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".sycnote,.json,application/json">
+<input type="file" id="bannerFile" accept="image/*">
+<input type="file" id="stickerFile" accept="image/png,image/*" multiple>
+
+<script>
+const APP_VERSION = 'v1.0';
+const ACCENTS = ['#4B0082','#0A0A5E','#2563EB','#0F766E','#B45309','#BE123C','#374151'];
+const BANNERS = [
+  '',
+  'linear-gradient(135deg,#4B0082,#7C3AED)',
+  'linear-gradient(135deg,#0A0A5E,#2563EB)',
+  'linear-gradient(135deg,#0F766E,#14B8A6)',
+  'linear-gradient(135deg,#B45309,#F59E0B)',
+  'linear-gradient(135deg,#BE123C,#F43F5E)',
+  'linear-gradient(135deg,#111827,#4B5563)',
+  'linear-gradient(135deg,#6366F1,#EC4899)'
+];
+
+function uid(){return Math.random().toString(36).slice(2,9)}
+function toast(m){
+  const t=document.getElementById('toast');
+  t.textContent=m;t.style.display='block';
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>t.style.display='none',2600);
+}
+function fmtDate(ts){
+  const d=new Date(ts);
+  return d.toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})+' • '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+function strip(html){const d=document.createElement('div');d.innerHTML=html||'';return d.innerText||''}
+
+/* --- Keep toolbar & insert menu floating above mobile keyboard --- */
+if(window.visualViewport){
+  const updateKbOffset=()=>{
+    const vv=window.visualViewport;
+    const kb=Math.max(0,window.innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--kb-offset',kb+'px');
+  };
+  window.visualViewport.addEventListener('resize',updateKbOffset);
+  window.visualViewport.addEventListener('scroll',updateKbOffset);
+  updateKbOffset();
+}
+
+/* --- Theme & Custom Accent Color --- */
+let theme=localStorage.getItem('syc_notes_theme')||'light';
+let accent=localStorage.getItem('syc_notes_accent')||'#4B0082';
+
+function setTheme(t){
+  theme=t==='dark'?'dark':'light';
+  document.body.classList.toggle('dark',theme==='dark');
+  localStorage.setItem('syc_notes_theme',theme);
+  document.getElementById('lightModeBtn').classList.toggle('active',theme==='light');
+  document.getElementById('darkModeBtn').classList.toggle('active',theme==='dark');
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.content=theme==='dark'?'#0B0B0F':'#F7F7FA';
+}
+function setAccent(hex){
+  accent=hex;
+  document.documentElement.style.setProperty('--accent',hex);
+  localStorage.setItem('syc_notes_accent',hex);
+  renderAccentSwatches();
+}
+function renderAccentSwatches(){
+  const wrap=document.getElementById('accentSwatches');
+  wrap.innerHTML=ACCENTS.map(c=>`<button class="swatch" style="background:${c};${c.toLowerCase()===accent.toLowerCase()?'transform:scale(1.15);box-shadow:0 0 0 2px var(--text)':''}" onclick="setAccent('${c}')" aria-label="Color ${c}"></button>`).join('')
+    +`<label class="colorPickerWrap" title="Custom color">
+      <svg class="ico ico-sm" style="color:var(--muted)" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <input type="color" value="${accent}" oninput="setAccent(this.value)">
+    </label>`;
+}
+setTheme(theme);
+setAccent(accent);
+
+/* --- Non-blocking Search --- */
+function toggleSearch(){
+  const w=document.getElementById('searchWrap');
+  const open=w.classList.toggle('open');
+  if(open)setTimeout(()=>document.getElementById('search').focus(),80);
+  else clearSearch(false);
+}
+function clearSearch(close=true){
+  document.getElementById('search').value='';
+  if(close)document.getElementById('searchWrap').classList.remove('open');
+  renderHome();
+}
+
+/* --- IndexedDB --- */
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open('syc_notes_db',1);
+    r.onupgradeneeded=()=>{
+      const db=r.result;
+      if(!db.objectStoreNames.contains('notes'))db.createObjectStore('notes',{keyPath:'id'});
+      if(!db.objectStoreNames.contains('stickers'))db.createObjectStore('stickers',{keyPath:'id'});
+    };
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+async function dbAll(store){const db=await openDB();return new Promise((res,rej)=>{const q=db.transaction(store,'readonly').objectStore(store).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}
+async function dbPut(store,item){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).put(item);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+async function dbDelete(store,id){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).delete(id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+
+let notes=[],stickers=[],currentId=null;
+let undoStack=[],redoStack=[],undoTimer=null,lastSnapshot='';
+
+async function loadAll(){
+  try{notes=await dbAll('notes');stickers=await dbAll('stickers')}catch(e){notes=[];stickers=[]}
+  if(!notes.length){
+    const old=JSON.parse(localStorage.getItem('syc_notes_v1')||'[]');
+    if(old.length){notes=old;for(const n of notes){try{await dbPut('notes',n)}catch(e){}}}
+  }
+  stickers.sort((a,b)=>b.createdAt-a.createdAt);
+  renderHome();
+}
+async function saveNote(n){try{await dbPut('notes',n)}catch(e){try{localStorage.setItem('syc_notes_v1',JSON.stringify(notes))}catch(err){}}}
+async function saveSticker(s){try{await dbPut('stickers',s)}catch(e){toast('Sticker too large to save')}}
+
+const pinSvg = `<svg class="ico ico-sm pinIco" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>`;
+
+function renderHome(){
+  const q=(document.getElementById('search').value||'').toLowerCase().trim();
+  const grid=document.getElementById('grid');grid.innerHTML='';
+  const list=[...notes]
+    .filter(n=>!q||(n.title||'').toLowerCase().includes(q)||strip(n.body).toLowerCase().includes(q))
+    .sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.updatedAt-a.updatedAt);
+
+  if(!list.length){
+    grid.innerHTML=`<div class="empty">${q?'No matching notes found.':'No notes yet.'}<br><button onclick="newNote()"><svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New sycNote</button></div>`;
+    return;
+  }
+  list.forEach(n=>{
+    const card=document.createElement('div');card.className='card';
+    const bg=n.bannerImage?`background-image:url(${n.bannerImage})`:(n.banner?`background:${n.banner}`:'');
+    card.innerHTML=`<div class="cardBanner ${(n.banner||n.bannerImage)?'show':''}" style="${bg}"></div>
+      <div class="cardBody">
+        <div class="cardTitleRow">${n.pinned?pinSvg:''}<h3>${(n.title||'Untitled').replace(/</g,'&lt;')}</h3></div>
+        <p>${strip(n.body).slice(0,150).replace(/</g,'&lt;')||''}</p>
+        <div class="cardMeta">
+          <span>Created ${fmtDate(n.createdAt||n.updatedAt)}</span>
+          <span>Edited ${fmtDate(n.updatedAt)}</span>
+        </div>
+      </div>`;
+    card.onclick=()=>openNote(n.id);
+    let sx=0;
+    card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+    card.addEventListener('touchend',async e=>{
+      const dx=e.changedTouches[0].clientX-sx;
+      if(dx>70){n.pinned=!n.pinned;await saveNote(n);renderHome();toast(n.pinned?'Pinned':'Unpinned')}
+      else if(dx<-70){if(confirm('Delete this sycNote?')){notes=notes.filter(x=>x.id!==n.id);await dbDelete('notes',n.id);renderHome()}}
+    },{passive:true});
+    grid.appendChild(card);
+  });
+}
+
+async function newNote(){
+  const n={id:uid(),title:'',body:'',banner:'',bannerImage:'',pinned:false,createdAt:Date.now(),updatedAt:Date.now()};
+  notes.unshift(n);await saveNote(n);openNote(n.id);
+}
+function openNote(id,fromPop=false){
+  currentId=id;const n=notes.find(x=>x.id===id);if(!n)return;
+  document.body.classList.add('in-editor');
+  document.getElementById('homeWrap').classList.add('hide');
+  document.getElementById('editor').classList.add('show');
+  document.getElementById('toolbar').style.display='flex';
+  document.getElementById('noteTitle').value=n.title||'';
+  document.getElementById('noteBody').innerHTML=n.body||'';
+  applyBanner(n);
+  undoStack=[document.getElementById('noteBody').innerHTML];redoStack=[];lastSnapshot=undoStack[0];updateUndoBtns();
+  if(!fromPop)history.pushState({view:'editor',id},'');
+  setTimeout(()=>document.getElementById('noteTitle').focus(),80);
+}
+function goHome(fromPop=false){
+  saveCurrent();currentId=null;
+  document.body.classList.remove('in-editor');
+  document.getElementById('homeWrap').classList.remove('hide');
+  document.getElementById('editor').classList.remove('show');
+  document.getElementById('toolbar').style.display='none';
+  hideSlash();renderHome();
+  if(!fromPop&&history.state&&history.state.view==='editor'){history.back()}
+}
+window.addEventListener('popstate',()=>{
+  if(document.getElementById('sheet').classList.contains('show')){closeSheet();return}
+  if(document.getElementById('drawer').classList.contains('show')){closeDrawer();return}
+  if(document.getElementById('slashMenu').classList.contains('show')){hideSlash();return}
+  if(currentId){goHome(true)}
+});
+
+function saveCurrent(){
+  if(!currentId)return;const n=notes.find(x=>x.id===currentId);if(!n)return;
+  n.title=document.getElementById('noteTitle').value;
+  n.body=document.getElementById('noteBody').innerHTML;
+  n.updatedAt=Date.now();saveNote(n);
+}
+function pushUndo(){
+  const cur=document.getElementById('noteBody').innerHTML;
+  if(cur===lastSnapshot)return;
+  undoStack.push(cur);if(undoStack.length>60)undoStack.shift();
+  lastSnapshot=cur;redoStack=[];updateUndoBtns();
+}
+function updateUndoBtns(){
+  document.getElementById('undoBtn').disabled=undoStack.length<=1;
+  document.getElementById('redoBtn').disabled=!redoStack.length;
+}
+function doUndo(){
+  if(undoStack.length<=1)return;
+  redoStack.push(undoStack.pop());
+  const prev=undoStack[undoStack.length-1];
+  document.getElementById('noteBody').innerHTML=prev;lastSnapshot=prev;saveCurrent();updateUndoBtns();document.getElementById('noteBody').focus();
+}
+function doRedo(){
+  if(!redoStack.length)return;
+  const nxt=redoStack.pop();undoStack.push(nxt);
+  document.getElementById('noteBody').innerHTML=nxt;lastSnapshot=nxt;saveCurrent();updateUndoBtns();document.getElementById('noteBody').focus();
+}
+
+/* --- WhatsApp-style Live Formatting --- */
+function applyInlineMarkdown(){
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount||!sel.isCollapsed)return;
+  const node=sel.anchorNode;
+  if(!node||node.nodeType!==3)return;
+  const text=node.textContent;
+  const offset=sel.anchorOffset;
+  const before=text.slice(0,offset);
+
+  const lineRules=[
+    {re:/^>\s$/,tag:'BLOCKQUOTE'},
+    {re:/^###\s$/,tag:'H3'},
+    {re:/^##\s$/,tag:'H2'},
+    {re:/^#\s$/,tag:'H1'}
+  ];
+  for(const r of lineRules){
+    if(r.re.test(before)){
+      const range=document.createRange();
+      range.setStart(node,0);range.setEnd(node,offset);
+      sel.removeAllRanges();sel.addRange(range);
+      document.execCommand('delete',false,null);
+      document.execCommand('formatBlock',false,r.tag);
+      pushUndo();return;
+    }
+  }
+  if(/^-\s\[\s?\]\s$/.test(before)){
+    const range=document.createRange();
+    range.setStart(node,0);range.setEnd(node,offset);
+    sel.removeAllRanges();sel.addRange(range);
+    document.execCommand('delete',false,null);
+    createTodoBelow(true);
+    pushUndo();return;
+  }
+  if(/^---\s?$/.test(before)){
+    const range=document.createRange();
+    range.setStart(node,0);range.setEnd(node,offset);
+    sel.removeAllRanges();sel.addRange(range);
+    document.execCommand('insertHTML',false,'<hr><p><br></p>');
+    pushUndo();return;
+  }
+
+  const inlineRules=[
+    {re:/\*\*([^\s*][^*]*?)\*\*$/,html:m=>`<strong>${m}</strong>`},
+    {re:/\*([^\s*][^*]*?)\*$/,html:m=>`<strong>${m}</strong>`},
+    {re:/_([^\s_][^_]*?)_$/,html:m=>`<em>${m}</em>`},
+    {re:/~([^\s~][^~]*?)~$/,html:m=>`<s>${m}</s>`},
+    {re:/`([^\s`][^`]*?)`$/,html:m=>`<code>${m}</code>`}
+  ];
+  for(const r of inlineRules){
+    const match=before.match(r.re);
+    if(match){
+      const full=match[0],inner=match[1];
+      const start=offset-full.length;
+      const range=document.createRange();
+      range.setStart(node,start);range.setEnd(node,offset);
+      sel.removeAllRanges();sel.addRange(range);
+      document.execCommand('insertHTML',false,r.html(inner)+'&#8203;');
+      pushUndo();return;
+    }
+  }
+}
+
+document.getElementById('noteTitle').addEventListener('input',saveCurrent);
+document.getElementById('noteBody').addEventListener('input',()=>{
+  applyInlineMarkdown();
+  saveCurrent();clearTimeout(undoTimer);undoTimer=setTimeout(pushUndo,450);
+  const sel=window.getSelection();
+  if(sel&&sel.rangeCount){
+    const node=sel.anchorNode;
+    if(node&&node.nodeType===3&&node.textContent.endsWith('+')){
+      showSlash();
+    }
+  }
+});
+
+/* --- Blockquote Enter: expand quote with <br>, exit to normal text on double Enter --- */
+document.getElementById('noteBody').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey)return;
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount)return;
+  let el=sel.anchorNode;
+  if(el&&el.nodeType===3)el=el.parentElement;
+  const bq=el?el.closest('blockquote'):null;
+  if(!bq)return;
+
+  e.preventDefault();
+  const range=sel.getRangeAt(0);
+
+  // Check if cursor is on a trailing empty line inside the quote (double Enter to escape)
+  const afterRange=range.cloneRange();
+  afterRange.setEndAfter(bq.lastChild||bq);
+  const beforeRange=range.cloneRange();
+  beforeRange.setStartBefore(bq.firstChild||bq);
+  const textBefore=beforeRange.toString();
+  const textAfter=afterRange.toString();
+
+  const isEmptyQuote=bq.textContent.trim()==='';
+  const onTrailingBlankLine=textAfter.trim()==='' && /\n\s*$/.test(textBefore);
+
+  if(isEmptyQuote || onTrailingBlankLine){
+    // Exit blockquote cleanly into a new paragraph below it
+    if(onTrailingBlankLine){
+      // Trim trailing <br> nodes added by the previous Enter
+      while(bq.lastChild && (bq.lastChild.nodeName==='BR' || (bq.lastChild.nodeType===3 && bq.lastChild.textContent.trim()===''))){
+        bq.removeChild(bq.lastChild);
+      }
+    }
+    const p=document.createElement('p');
+    p.innerHTML='<br>';
+    if(bq.nextSibling)bq.parentNode.insertBefore(p,bq.nextSibling);
+    else bq.parentNode.appendChild(p);
+    if(isEmptyQuote && bq.parentNode)bq.parentNode.removeChild(bq);
+    const nr=document.createRange();
+    nr.setStart(p,0);nr.collapse(true);
+    sel.removeAllRanges();sel.addRange(nr);
+  }else{
+    // Expand the SAME blockquote with a soft line break
+    document.execCommand('insertLineBreak',false,null);
+  }
+  saveCurrent();pushUndo();
+});
+
+/* --- Tap outside/below content inside editor canvas to escape quotes into normal text --- */
+document.getElementById('editor').addEventListener('click',e=>{
+  if(e.target.id!=='editor')return;
+  const body=document.getElementById('noteBody');
+  const last=body.lastElementChild;
+  if(!last || last.tagName==='BLOCKQUOTE' || last.tagName==='HR'){
+    const p=document.createElement('p');
+    p.innerHTML='<br>';
+    body.appendChild(p);
+    const r=document.createRange();r.setStart(p,0);r.collapse(true);
+    const s=window.getSelection();s.removeAllRanges();s.addRange(r);
+  }else{
+    const r=document.createRange();
+    r.selectNodeContents(body);r.collapse(false);
+    const s=window.getSelection();s.removeAllRanges();s.addRange(r);
+  }
+  body.focus();
+});
+
+/* --- Todo Enter: add new todo row below, or exit to normal text if empty --- */
+document.getElementById('noteBody').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey)return;
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount)return;
+  let el=sel.anchorNode;
+  if(el&&el.nodeType===3)el=el.parentElement;
+  const todo=el?el.closest('.todo'):null;
+  if(!todo)return;
+
+  e.preventDefault();
+  const sp=todo.querySelector('span');
+  const isEmpty=!sp || sp.textContent.replace(/\u200B/g,'').trim()==='';
+  if(isEmpty){
+    const p=document.createElement('p');
+    p.innerHTML='<br>';
+    if(todo.nextSibling)todo.parentNode.insertBefore(p,todo.nextSibling);
+    else todo.parentNode.appendChild(p);
+    todo.remove();
+    const r=document.createRange();r.setStart(p,0);r.collapse(true);
+    sel.removeAllRanges();sel.addRange(r);
+  }else{
+    const next=document.createElement('div');
+    next.className='todo';
+    next.innerHTML='<input type="checkbox"><span><br></span>';
+    if(todo.nextSibling)todo.parentNode.insertBefore(next,todo.nextSibling);
+    else todo.parentNode.appendChild(next);
+    const nsp=next.querySelector('span');
+    const r=document.createRange();r.setStart(nsp,0);r.collapse(true);
+    sel.removeAllRanges();sel.addRange(r);
+  }
+  saveCurrent();pushUndo();
+});
+
+document.getElementById('noteBody').addEventListener('change',e=>{
+  if(e.target.type==='checkbox'){
+    const todo=e.target.closest('.todo');
+    if(e.target.checked){
+      e.target.setAttribute('checked','');
+      if(todo)todo.classList.add('done');
+    }else{
+      e.target.removeAttribute('checked');
+      if(todo)todo.classList.remove('done');
+    }
+    saveCurrent();pushUndo();
+  }
+});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo()}
+});
+
+function applyBanner(n){
+  const el=document.getElementById('banner');
+  if(n.bannerImage){el.style.background='';el.style.backgroundImage=`url(${n.bannerImage})`;el.classList.add('show')}
+  else if(n.banner){el.style.backgroundImage='';el.style.background=n.banner;el.classList.add('show')}
+  else{el.style.background='';el.style.backgroundImage='';el.classList.remove('show')}
+}
+function fmt(cmd){document.execCommand(cmd,false,null);saveCurrent();pushUndo();document.getElementById('noteBody').focus()}
+function blockFmt(tag){document.execCommand('formatBlock',false,tag);saveCurrent();pushUndo();document.getElementById('noteBody').focus()}
+function align(cmd){document.execCommand(cmd,false,null);saveCurrent();pushUndo()}
+function highlightWith(color){
+  const s=window.getSelection();
+  if(!s||s.isCollapsed){toast('Select text first, then pick a highlight');return}
+  document.execCommand('hiliteColor',false,color);saveCurrent();pushUndo();closeSheet();document.getElementById('noteBody').focus();
+}
+function openHighlight(){
+  openSheet(`<span class="sTitle">Highlight selected text</span>
+    <div class="colorRow">${['#FEF08A','#FDE68A','#BBF7D0','#BFDBFE','#FBCFE8','#DDD6FE','#FED7AA'].map(c=>`<div class="colorDot" style="background:${c}" onclick="highlightWith('${c}')"></div>`).join('')}</div>
+    <button class="sAction" style="justify-content:center" onclick="highlightWith('transparent')">Remove highlight</button>
+    <button class="sClose" onclick="closeSheet()">Close</button>`);
+}
+
+function showSlash(){document.getElementById('slashMenu').classList.add('show')}
+function toggleSlash(){document.getElementById('slashMenu').classList.toggle('show')}
+function hideSlash(){document.getElementById('slashMenu').classList.remove('show');document.getElementById('stickerArea').style.display='none'}
+function removeTriggerChar(){
+  const s=window.getSelection();if(!s||!s.rangeCount)return;
+  const node=s.anchorNode;
+  if(node&&node.nodeType===3&&node.textContent.endsWith('+')){
+    node.textContent=node.textContent.slice(0,-1);
+    const r=document.createRange();r.setStart(node,node.textContent.length);r.collapse(true);
+    s.removeAllRanges();s.addRange(r);
+  }
+}
+function insertHTML(html){removeTriggerChar();document.execCommand('insertHTML',false,html);saveCurrent();pushUndo();hideSlash();document.getElementById('noteBody').focus()}
+function insertBlock(tag){removeTriggerChar();document.execCommand('formatBlock',false,tag);saveCurrent();pushUndo();hideSlash();document.getElementById('noteBody').focus()}
+function insertQuote(){insertHTML('<blockquote>Quote</blockquote><p><br></p>')}
+function createTodoBelow(replaceEmptyLine=false){
+  const body=document.getElementById('noteBody');
+  const sel=window.getSelection();
+  const todo=document.createElement('div');
+  todo.className='todo';
+  todo.innerHTML='<input type="checkbox"><span><br></span>';
+  let ref=null;
+  if(sel&&sel.rangeCount){
+    let el=sel.anchorNode;
+    if(el&&el.nodeType===3)el=el.parentElement;
+    if(el&&el!==body){
+      ref=el.closest('.todo,p,div,h1,h2,h3,blockquote');
+    }
+  }
+  if(ref&&ref.parentNode===body){
+    if(replaceEmptyLine && ref.tagName!=='BLOCKQUOTE' && !ref.classList.contains('todo') && ref.textContent.trim()===''){
+      body.replaceChild(todo,ref);
+    }else if(ref.nextSibling){
+      body.insertBefore(todo,ref.nextSibling);
+    }else{
+      body.appendChild(todo);
+    }
+  }else{
+    body.appendChild(todo);
+  }
+  const sp=todo.querySelector('span');
+  const r=document.createRange();
+  r.setStart(sp,0);r.collapse(true);
+  if(sel){sel.removeAllRanges();sel.addRange(r);}
+  saveCurrent();pushUndo();
+}
+function insertTodo(){
+  removeTriggerChar();
+  hideSlash();
+  createTodoBelow(true);
+  document.getElementById('noteBody').focus();
+}
+function insertDivider(){insertHTML('<hr><p><br></p>')}
+
+function renderStickers(){
+  const grid=document.getElementById('stickerGrid'),empty=document.getElementById('stickerEmpty');
+  grid.innerHTML='';empty.style.display=stickers.length?'none':'block';
+  stickers.forEach(s=>{
+    const cell=document.createElement('div');cell.className='stickerCell';
+    cell.innerHTML=`<div class="x"><svg class="ico" style="width:.7rem;height:.7rem" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></div><img src="${s.src}">`;
+    cell.querySelector('img').onclick=()=>insertHTML(`<img class="stickerImg" src="${s.src}"> `);
+    cell.querySelector('.x').onclick=async e=>{
+      e.stopPropagation();if(!confirm('Remove this sticker?'))return;
+      stickers=stickers.filter(x=>x.id!==s.id);await dbDelete('stickers',s.id);renderStickers();
+    };
+    grid.appendChild(cell);
+  });
+}
+function toggleStickers(){
+  const area=document.getElementById('stickerArea');
+  const show=area.style.display==='none'||!area.style.display;
+  area.style.display=show?'block':'none';
+  if(show)renderStickers();
+}
+document.getElementById('stickerFile').addEventListener('change',e=>{
+  [...e.target.files].forEach(f=>{
+    const rd=new FileReader();
+    rd.onload=async ev=>{const s={id:uid(),src:ev.target.result,createdAt:Date.now()};stickers.unshift(s);await saveSticker(s);renderStickers();toast('Sticker saved')};
+    rd.readAsDataURL(f);
+  });
+  e.target.value='';
+});
+
+function openBannerPicker(){
+  openSheet(`<span class="sTitle">Banner</span>
+    <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Recommended size: <b>1200 × 300 px</b>. Pick a gradient, upload your own, or create one in sycCraft.</p>
+    <div class="bannerGrid">${BANNERS.map((b,i)=>`<button style="background:${b||'var(--soft)'}" onclick="setBanner(${i})">${i===0?'None':''}</button>`).join('')}</div>
+    <button class="sAction" style="justify-content:center;font-weight:600" onclick="document.getElementById('bannerFile').click()">Upload banner image</button>
+    <a href="https://sycrar.github.io/syc-craft" target="_blank" rel="noopener" style="display:block;text-align:center;background:var(--accent);color:#fff;padding:0.8rem;border-radius:0.8rem;font-size:0.9rem;font-weight:600;text-decoration:none;margin-top:0.5rem">Design banner in sycCraft</a>
+    <button class="sClose" onclick="closeSheet()">Close</button>`);
+}
+function setBanner(i){const n=notes.find(x=>x.id===currentId);if(!n)return;n.banner=BANNERS[i];n.bannerImage='';n.updatedAt=Date.now();saveNote(n);applyBanner(n);closeSheet()}
+document.getElementById('bannerFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=ev=>{const n=notes.find(x=>x.id===currentId);if(!n)return;n.bannerImage=ev.target.result;n.banner='';n.updatedAt=Date.now();saveNote(n);applyBanner(n);closeSheet();toast('Banner updated')};
+  rd.readAsDataURL(f);e.target.value='';
+});
+
+function openMore(){
+  openSheet(`<span class="sTitle">Note options</span>
+    <button class="sAction" onclick="togglePin()"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>Pin / Unpin</button>
+    <button class="sAction" onclick="openBannerPicker()"><svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Banner</button>
+    <button class="sAction" onclick="shareApp()"><svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Share sycNote</button>
+    <button class="sAction" onclick="exportNote()"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export .sycnote</button>
+    <button class="sAction" onclick="window.print()"><svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print / Save PDF</button>
+    <button class="sAction" onclick="setTheme(theme==='dark'?'light':'dark');closeSheet()"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Toggle Light / Dark</button>
+    <button class="sAction danger" onclick="deleteCurrent()"><svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>Delete note</button>
+    <button class="sClose" onclick="closeSheet()">Close</button>`);
+}
+function togglePin(){const n=notes.find(x=>x.id===currentId);if(n){n.pinned=!n.pinned;saveNote(n);toast(n.pinned?'Pinned':'Unpinned')}closeSheet()}
+async function deleteCurrent(){if(!confirm('Delete this note?'))return;notes=notes.filter(x=>x.id!==currentId);await dbDelete('notes',currentId);closeSheet();goHome()}
+async function shareApp(){
+  const url=location.href.split('#')[0];
+  const text= `Yello, come note with syc :), it's fun, offline-first notes.`;
+  if(navigator.share){
+    try{await navigator.share({title:'sycNote',text,url});closeSheet();return}catch(e){return}
+  }
+  try{await navigator.clipboard.writeText(url);toast('App link copied')}catch(e){prompt('Share sycNote link:',url)}
+  closeSheet();
+}
+function exportNote(){
+  saveCurrent();const n=notes.find(x=>x.id===currentId);if(!n)return;
+  const blob=new Blob([JSON.stringify({app:'sycNotes',version:APP_VERSION,note:n},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.download=((n.title||'Untitled').replace(/[\\\/:*?"<>|]+/g,'').trim()||'Untitled')+'.sycnote';
+  a.href=url;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);closeSheet();toast('Exported .sycnote');
+}
+document.getElementById('importFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=async ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);const n=data.note||data;
+      if(!n||typeof n!=='object')throw 0;
+      n.id=uid();n.createdAt=n.createdAt||Date.now();n.updatedAt=Date.now();
+      notes.unshift(n);await saveNote(n);renderHome();toast('Imported sycNote');openNote(n.id);
+    }catch(err){toast('Could not open file as a sycNote')}
+  };
+  rd.readAsText(f);e.target.value='';
+});
+
+function openSheet(html){document.getElementById('sheetBody').innerHTML=html;document.getElementById('sheet').classList.add('show')}
+function closeSheet(){document.getElementById('sheet').classList.remove('show')}
+function openDrawer(){document.getElementById('drawer').classList.add('show');document.getElementById('drawerBg').classList.add('show')}
+function closeDrawer(){document.getElementById('drawer').classList.remove('show');document.getElementById('drawerBg').classList.remove('show')}
+
+/* Edge swipe gestures: in Home opens Drawer, in Editor goes back Home */
+let edgeX=null;
+document.addEventListener('touchstart',e=>{if(e.touches[0].clientX<26)edgeX=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(edgeX!==null&&e.changedTouches[0].clientX-edgeX>64){
+    if(currentId)goHome();
+    else openDrawer();
+  }
+  edgeX=null;
+},{passive:true});
+
+/* Close insert menu immediately whenever user taps/clicks anywhere outside it */
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#slashMenu')&&!e.target.closest('#toolbar')){
+    hideSlash();
+  }
+});
+
+loadAll();
+</script>
+<script>
+let deferredPrompt=null;
+const installBtn=document.getElementById('installBtn');
+const drawerInstallBtn=document.getElementById('drawerInstallBtn');
+function showInstallUI(show){
+  installBtn.style.display=show?'inline-flex':'none';
+  if(drawerInstallBtn)drawerInstallBtn.style.display=show?'flex':'none';
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  showInstallUI(true);
+});
+async function installApp(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  showInstallUI(false);
+}
+window.addEventListener('appinstalled',()=>{
+  showInstallUI(false);
+  deferredPrompt=null;
+});
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
