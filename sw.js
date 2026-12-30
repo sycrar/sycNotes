@@ -1,4 +1,3 @@
-// sycNotes — Offline-First Service Worker (v1.0)
 const CACHE = 'syc-notes-v1.1';
 
 const APP_SHELL = [
@@ -12,7 +11,7 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => Promise.allSettled(APP_SHELL.map(url => cache.add(url))))
+      .then(cache => cache.addAll(APP_SHELL))
       .then(() => self.skipWaiting())
   );
 });
@@ -29,10 +28,9 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  // Offline-first for navigation: serve cached app shell immediately, refresh silently in background
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then(cached => {
+      caches.match('./index.html', { ignoreSearch: true }).then(cached => {
         const networkUpdate = fetch(req)
           .then(res => {
             if (res && res.status === 200) {
@@ -41,14 +39,21 @@ self.addEventListener('fetch', event => {
             }
             return res;
           })
-          .catch(() => cached);
-        return cached || networkUpdate;
+          .catch(() => cached || new Response('Offline and cache was cleared by device storage.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' }
+          }));
+
+        if (cached) {
+          event.waitUntil(networkUpdate);
+          return cached;
+        }
+        return networkUpdate;
       })
     );
     return;
   }
 
-  // Cache-first for all other assets
   event.respondWith(
     caches.match(req).then(cached => {
       if (cached) return cached;
@@ -58,7 +63,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE).then(c => c.put(req, copy));
         }
         return res;
-      }).catch(() => cached);
+      }).catch(() => new Response('', { status: 408 }));
     })
   );
 });
