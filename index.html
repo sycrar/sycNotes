@@ -23,6 +23,7 @@
   --line2:#D4D6E2;
   --accent:#4B0082;
   --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+  --quote-color:var(--accent);
   --soft:#F1F2F7;
   --danger:#B91C1C;
   --shadow:0 0.5rem 1.5rem rgba(17,17,24,.10);
@@ -119,29 +120,45 @@ header{
   display:grid;
   grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));
   gap:0.75rem;
+  align-items:start;
 }
 .card{
   background:var(--card);border:1px solid var(--line);
   border-radius:1.15rem;overflow:hidden;cursor:pointer;
   transition:transform .12s,border-color .15s;
+  align-self:start;
 }
 .card:active{transform:scale(.985)}
-.cardBanner{height:3.2rem;display:none;background-size:cover;background-position:center}
-.cardBanner.show{display:block}
-.cardBody{padding:0.9rem}
-.cardTitleRow{display:flex;align-items:flex-start;gap:0.35rem;margin-bottom:0.35rem}
+.cardBanner{
+  height:2.85rem;display:block;
+  background:var(--soft);background-size:cover;background-position:center;
+  border-bottom:1px solid var(--line);
+}
+.cardBody{padding:0.82rem 0.88rem}
+.cardTitleRow{display:flex;align-items:flex-start;gap:0.35rem;margin-bottom:0.4rem}
 .cardTitleRow .pinIco{color:var(--accent);margin-top:0.15rem}
 .cardBody h3{
-  margin:0;font-size:0.98rem;font-weight:700;line-height:1.3;color:var(--text);
+  margin:0;font-size:0.96rem;font-weight:700;line-height:1.3;color:var(--text);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
-.cardBody p{
-  margin:0;font-size:0.84rem;color:var(--muted);line-height:1.45;
-  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+.cardPreview{display:flex;flex-direction:column;gap:0.28rem;max-height:5.4rem;overflow:hidden}
+.cardPreview .cp-h{font-size:0.78rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardPreview .cp-p{font-size:0.79rem;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardPreview .cp-q{
+  font-size:0.76rem;font-style:italic;color:var(--muted);
+  border-left:2.5px solid var(--quote-color,var(--accent));
+  padding-left:0.45rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+.cardPreview .cp-t{
+  font-size:0.76rem;color:var(--muted);display:flex;align-items:center;gap:0.35rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cardPreview .cp-t.done{text-decoration:line-through;opacity:0.6}
+.cardPreview .cp-box{width:0.65rem;height:0.65rem;border-radius:0.18rem;border:1.5px solid var(--accent);flex-shrink:0}
+.cardPreview .cp-box.on{background:var(--accent)}
 .cardMeta{
-  margin-top:0.75rem;padding-top:0.55rem;border-top:1px solid var(--line);
-  font-size:0.72rem;color:var(--muted);display:flex;flex-direction:column;gap:0.15rem;
+  margin-top:0.65rem;padding-top:0.45rem;border-top:1px solid var(--line);
+  font-size:0.7rem;color:var(--muted);display:flex;justify-content:space-between;gap:0.35rem;
 }
 .empty{
   background:var(--card);border:1px dashed var(--line2);
@@ -221,9 +238,11 @@ body.in-editor #editorFloatMore{display:flex}
 #noteBody h2{font-size:1.25rem;font-weight:700;line-height:1.3;margin:0.85rem 0 0.35rem}
 #noteBody h3{font-size:1.08rem;font-weight:700;margin:0.75rem 0 0.25rem}
 #noteBody blockquote{
-  border-left:3px solid var(--accent);margin:0.7rem 0;
-  padding:0.3rem 0 0.3rem 0.85rem;color:var(--muted);
-  background:var(--accent-soft);border-radius:0 0.5rem 0.5rem 0;font-style:italic;
+  --bq:var(--accent);
+  border-left:3px solid var(--bq);margin:0.7rem 0;
+  padding:0.35rem 0.7rem 0.35rem 0.85rem;color:var(--muted);
+  background:color-mix(in srgb,var(--bq) 12%,transparent);
+  border-radius:0;font-style:italic;
 }
 #noteBody code{
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -379,6 +398,13 @@ input[type=file]{display:none}
   #editor{display:block!important;padding:0}#homeWrap{display:none!important}
   body{background:#fff;color:#000}
 }
+
+header .iconBtn:not(.accent) svg.ico,
+#editorFloatMore svg.ico,
+#drawer svg.ico,
+#toolbar button svg.ico{
+  color:color-mix(in srgb,var(--accent) 72%,var(--text));
+}
 </style>
 <!-- Google tag (gtag.js) - Replace G-XXXXXXXXXX with your actual Measurement ID -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-1DTEHZWLB8"></script>
@@ -456,6 +482,9 @@ input[type=file]{display:none}
     <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
   </button>
   <div class="tb-sep"></div>
+  <button id="quoteColorBtn" onclick="openQuoteColorPicker()" title="Quote color" aria-label="Quote color" style="display:none">
+    <span id="quoteColorDot" style="width:0.85rem;height:0.85rem;border-radius:99px;background:var(--accent);border:1.5px solid var(--line2);display:inline-block"></span>
+  </button>
   <button onclick="toggleSlash()" aria-label="Insert">
     <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     Insert
@@ -679,13 +708,12 @@ function renderHome(){
   list.forEach(n=>{
     const card=document.createElement('div');card.className='card';
     const bg=n.bannerImage?`background-image:url(${n.bannerImage})`:(n.banner?`background:${n.banner}`:'');
-    card.innerHTML=`<div class="cardBanner ${(n.banner||n.bannerImage)?'show':''}" style="${bg}"></div>
+    card.innerHTML=`<div class="cardBanner" style="${bg}"></div>
       <div class="cardBody">
         <div class="cardTitleRow">${n.pinned?pinSvg:''}<h3>${(n.title||'Untitled').replace(/</g,'&lt;')}</h3></div>
-        <p>${strip(n.body).slice(0,150).replace(/</g,'&lt;')||''}</p>
+        <div class="cardPreview">${buildCardPreview(n.body)}</div>
         <div class="cardMeta">
-          <span>Created ${fmtDate(n.createdAt||n.updatedAt)}</span>
-          <span>Edited ${fmtDate(n.updatedAt)}</span>
+          <span>${fmtDate(n.updatedAt)}</span>
         </div>
       </div>`;
     card.onclick=()=>openNote(n.id);
@@ -723,6 +751,7 @@ function goHome(fromPop=false){
   document.getElementById('homeWrap').classList.remove('hide');
   document.getElementById('editor').classList.remove('show');
   document.getElementById('toolbar').style.display='none';
+  syncQuoteToolbar();
   hideSlash();renderHome();
   if(!fromPop&&history.state&&history.state.view==='editor'){history.back()}
 }
@@ -827,7 +856,7 @@ function applyInlineMarkdown(){
 document.getElementById('noteTitle').addEventListener('input',saveCurrent);
 document.getElementById('noteBody').addEventListener('input',()=>{
   applyInlineMarkdown();
-  saveCurrent();clearTimeout(undoTimer);undoTimer=setTimeout(pushUndo,450);
+  saveCurrent();syncQuoteToolbar();clearTimeout(undoTimer);undoTimer=setTimeout(pushUndo,450);
   const sel=window.getSelection();
   if(sel&&sel.rangeCount){
     const node=sel.anchorNode;
@@ -955,6 +984,74 @@ document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo()}
 });
 
+function buildCardPreview(html){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html || '';
+  const blocks = [...tmp.querySelectorAll('h1,h2,h3,blockquote,.todo,p,div')].filter(el => {
+    if(el.closest('.todo') && !el.classList.contains('todo')) return false;
+    return (el.textContent || '').trim().length > 0;
+  });
+  const source = blocks.length ? blocks.slice(0, 4) : (tmp.textContent||'').trim().split(/\n+/).filter(Boolean).slice(0,3).map(t=>{const p=document.createElement('p');p.textContent=t;return p;});
+  return source.map(el => {
+    const tag = el.tagName;
+    const txt = (el.textContent || '').replace(/\u200B/g,'').trim();
+    if(tag === 'H1' || tag === 'H2' || tag === 'H3') return `<div class="cp-h">${txt.replace(/</g,'&lt;')}</div>`;
+    if(tag === 'BLOCKQUOTE'){
+      const bqStyle = el.style.getPropertyValue('--bq') || el.getAttribute('data-bq') || '';
+      const st = bqStyle ? ` style="--quote-color:${bqStyle}"` : '';
+      return `<div class="cp-q"${st}>${txt.replace(/</g,'&lt;')}</div>`;
+    }
+    if(el.classList && el.classList.contains('todo')){
+      const checked = el.classList.contains('done') || !!el.querySelector('input:checked');
+      return `<div class="cp-t ${checked?'done':''}"><span class="cp-box ${checked?'on':''}"></span><span>${txt.replace(/</g,'&lt;')}</span></div>`;
+    }
+    return `<div class="cp-p">${txt.replace(/</g,'&lt;')}</div>`;
+  }).join('');
+}
+
+let activeQuoteEl = null;
+function syncQuoteToolbar(){
+  const btn = document.getElementById('quoteColorBtn');
+  const dot = document.getElementById('quoteColorDot');
+  if(!btn || !currentId) return;
+  const sel = window.getSelection();
+  let bq = null;
+  if(sel && sel.rangeCount){
+    let el = sel.anchorNode;
+    if(el && el.nodeType === 3) el = el.parentElement;
+    if(el && document.getElementById('noteBody').contains(el)) bq = el.closest('blockquote');
+  }
+  activeQuoteEl = bq;
+  btn.style.display = bq ? 'inline-flex' : 'none';
+  if(bq && dot){
+    const c = bq.style.getPropertyValue('--bq') || bq.getAttribute('data-bq') || '';
+    dot.style.background = c || 'var(--accent)';
+  }
+}
+function setActiveQuoteColor(hex){
+  if(!activeQuoteEl) return;
+  if(hex){
+    activeQuoteEl.style.setProperty('--bq', hex);
+    activeQuoteEl.setAttribute('data-bq', hex);
+  }else{
+    activeQuoteEl.style.removeProperty('--bq');
+    activeQuoteEl.removeAttribute('data-bq');
+  }
+  saveCurrent();pushUndo();syncQuoteToolbar();closeSheet();document.getElementById('noteBody').focus();
+}
+function openQuoteColorPicker(){
+  if(!activeQuoteEl) return;
+  const presets=['#4B0082','#0A0A5E','#2563EB','#0F766E','#B45309','#BE123C','#64748B'];
+  openSheet(`<span class="sTitle">This quote color</span>
+    <div class="colorRow">
+      ${presets.map(c=>`<div class="colorDot" style="background:${c}" onclick="setActiveQuoteColor('${c}')"></div>`).join('')}
+      <label class="colorDot" style="display:flex;align-items:center;justify-content:center;background:var(--soft);font-size:0.75rem;font-weight:700" title="Custom color">+<input type="color" style="display:none" onchange="setActiveQuoteColor(this.value)"></label>
+    </div>
+    <button class="sAction" style="justify-content:center" onclick="setActiveQuoteColor('')">Reset to accent</button>
+    <button class="sClose" onclick="closeSheet()">Close</button>`);
+}
+document.addEventListener('selectionchange', syncQuoteToolbar);
+
 function applyBanner(n){
   const el=document.getElementById('banner');
   if(n.bannerImage){el.style.background='';el.style.backgroundImage=`url(${n.bannerImage})`;el.classList.add('show')}
@@ -964,15 +1061,54 @@ function applyBanner(n){
 function fmt(cmd){document.execCommand(cmd,false,null);saveCurrent();pushUndo();document.getElementById('noteBody').focus()}
 function blockFmt(tag){document.execCommand('formatBlock',false,tag);saveCurrent();pushUndo();document.getElementById('noteBody').focus()}
 function align(cmd){document.execCommand(cmd,false,null);saveCurrent();pushUndo()}
+let savedRange = null;
+function saveSelectionRange(){
+  const s = window.getSelection();
+  if(s && s.rangeCount && !s.isCollapsed){
+    const r = s.getRangeAt(0);
+    if(document.getElementById('noteBody').contains(r.commonAncestorContainer)){
+      savedRange = r.cloneRange();
+      return true;
+    }
+  }
+  return false;
+}
+function restoreSelectionRange(){
+  if(!savedRange) return false;
+  const s = window.getSelection();
+  s.removeAllRanges();
+  s.addRange(savedRange);
+  return true;
+}
 function highlightWith(color){
-  const s=window.getSelection();
-  if(!s||s.isCollapsed){toast('Select text first, then pick a highlight');return}
-  document.execCommand('hiliteColor',false,color);saveCurrent();pushUndo();closeSheet();document.getElementById('noteBody').focus();
+  if(!restoreSelectionRange()){toast('Select text first, then pick a highlight');return}
+  document.execCommand('styleWithCSS',false,true);
+  document.execCommand('hiliteColor',false,color);
+  document.execCommand('styleWithCSS',false,false);
+  savedRange = null;
+  saveCurrent();pushUndo();closeSheet();document.getElementById('noteBody').focus();
+}
+function colorTextWith(color){
+  if(!restoreSelectionRange()){toast('Select text first, then pick a color');return}
+  document.execCommand('styleWithCSS',false,true);
+  document.execCommand('foreColor',false,color);
+  document.execCommand('styleWithCSS',false,false);
+  savedRange = null;
+  saveCurrent();pushUndo();closeSheet();document.getElementById('noteBody').focus();
 }
 function openHighlight(){
+  if(!saveSelectionRange()){toast('Select text first, then pick a highlight');return}
+  const hiColors=['#FEF08A','#FDE68A','#BBF7D0','#BFDBFE','#FBCFE8','#DDD6FE','#FED7AA'];
+  const txtColors=['#111118','#4B0082','#0A0A5E','#0F766E','#B45309','#BE123C','#FFFFFF'];
   openSheet(`<span class="sTitle">Highlight selected text</span>
-    <div class="colorRow">${['#FEF08A','#FDE68A','#BBF7D0','#BFDBFE','#FBCFE8','#DDD6FE','#FED7AA'].map(c=>`<div class="colorDot" style="background:${c}" onclick="highlightWith('${c}')"></div>`).join('')}</div>
+    <div class="colorRow">${hiColors.map(c=>`<div class="colorDot" style="background:${c}" onclick="highlightWith('${c}')"></div>`).join('')}
+      <label class="colorDot" style="display:flex;align-items:center;justify-content:center;background:var(--soft);font-size:0.75rem;font-weight:700" title="Custom highlight">+<input type="color" style="display:none" onchange="highlightWith(this.value)"></label>
+    </div>
     <button class="sAction" style="justify-content:center" onclick="highlightWith('transparent')">Remove highlight</button>
+    <span class="sTitle" style="margin-top:0.85rem">Text color</span>
+    <div class="colorRow">${txtColors.map(c=>`<div class="colorDot" style="background:${c}" onclick="colorTextWith('${c}')"></div>`).join('')}
+      <label class="colorDot" style="display:flex;align-items:center;justify-content:center;background:var(--soft);font-size:0.75rem;font-weight:700" title="Custom text color">+<input type="color" style="display:none" onchange="colorTextWith(this.value)"></label>
+    </div>
     <button class="sClose" onclick="closeSheet()">Close</button>`);
 }
 
