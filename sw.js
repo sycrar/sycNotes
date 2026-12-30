@@ -1,5 +1,5 @@
 // sycNotes — Offline-First Service Worker (v1.0)
-const CACHE = 'syc-notes-v1.0';
+const CACHE = 'syc-notes-v1.1';
 
 const APP_SHELL = [
   './',
