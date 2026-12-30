@@ -1,4 +1,4 @@
-const CACHE = 'syc-notes-v1.1';
+const CACHE = 'syc-notes-v1.2';
 
 const APP_SHELL = [
   './',
